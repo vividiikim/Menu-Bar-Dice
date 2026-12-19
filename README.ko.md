@@ -9,7 +9,7 @@ vividii kim의 레트로 흑백 macOS 메뉴바 주사위·선택 게임.
 
 ## 다운로드
 
-최신 릴리즈 다운로드: https://github.com/vividiikim/menubardice/releases/latest
+최신 릴리즈 다운로드: https://github.com/vividiikim/menu-bar-dice/releases/latest
 
 압축을 풀고 `build.command`를 더블클릭하면 빌드해서 설치합니다.
 

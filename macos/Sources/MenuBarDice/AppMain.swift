@@ -291,7 +291,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         aboutWindow?.makeKeyAndOrderFront(nil)
     }
     @objc private func openHomepage() {
-        if let url = URL(string: "https://muse.ai/s/dock-tickertape-baepo-hompeiji-xkl74xgxoxqqkxmxm/MvNK5q5lmoSAE3G9UBtJI2PZ9eEe0vVyL83fRo_ybj0") {
+        if let url = URL(string: "https://muse.ai/s/menu-bar-dice-homepage-xkxl75xzb6a0ru/IWsRB3wJfkdWXF5NwM3vKJR2_5CSVC6t_af0dlikl4A") {
             NSWorkspace.shared.open(url)
         }
     }

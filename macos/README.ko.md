@@ -23,3 +23,4 @@ macOS 13+와 Xcode Command Line Tools(`xcode-select --install`)가 필요합니�
 메뉴바 이미지는 상태(심볼/반전/흔들림)별로 캐싱해서 그림이 실제로 바뀔 때만 다시 그립니다. 연속 효과(펄스, 화살표 넘기기, 깜빡임)는 매 프레임 그대로 그리므로 보이는 건 똑같고 CPU/배터리만 덜 씁니다. 최종 심볼이 화면에 뜬 뒤 고정된 0.5초 정지 대기를 거쳐 리액션 펄스가 시작됩니다. 니어미스 아슬아슬 구간은 유지되고, 펄스는 확 튀지 않고 부드럽게 커졌다 작아지며, 정지 후 리액션은 120Hz로 샘플링해서 첫 프레임이 씹히지 않습니다.
 
 후원: https://buymeacoffee.com/vividiikim
+홈페이지: https://muse.ai/s/menu-bar-dice-homepage-xkxl75xzb6a0ru/IWsRB3wJfkdWXF5NwM3vKJR2_5CSVC6t_af0dlikl4A

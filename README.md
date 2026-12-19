@@ -9,7 +9,9 @@ A retro black-and-white macOS menu bar dice and choice game by vividii kim.
 
 ## Downloads
 
-No release yet. Build from source with `macos/build.command`.
+Download the latest release: https://github.com/vividiikim/menubardice/releases/latest
+
+Unzip it and double-click `build.command` to build and install the app.
 
 ## Support / About
 

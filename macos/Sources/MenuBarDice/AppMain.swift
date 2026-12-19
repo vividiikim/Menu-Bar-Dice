@@ -261,8 +261,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
                 iv.contentTintColor = .labelColor
                 smallText.addArrangedSubview(iv)
             }
-            smallText.frame = NSRect(x: 0, y: 120, width: 200, height: 22)
-            centered(smallText, y: 120)
+            let copyright = NSTextField(labelWithString: "© 2026 vividii kim. All rights reserved.")
+            copyright.font = .systemFont(ofSize: 11)
+            copyright.textColor = .secondaryLabelColor
+            copyright.alignment = .center
+            smallText.addArrangedSubview(copyright)
+            smallText.frame = NSRect(x: 0, y: 108, width: 320, height: 44)
+            centered(smallText, y: 108)
 
             // Large dice, centered horizontally, sitting slightly
             // above the middle band of the window (center y = 280

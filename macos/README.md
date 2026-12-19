@@ -24,3 +24,5 @@ Menu-bar images are cached per discrete state (symbol/inversion/shake) and only 
 
 Support: https://buymeacoffee.com/vividiikim
 Homepage: https://muse.ai/s/menu-bar-dice-homepage-xkxl75xzb6a0ru/IWsRB3wJfkdWXF5NwM3vKJR2_5CSVC6t_af0dlikl4A
+
+© 2026 vividii kim. All rights reserved.

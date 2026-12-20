@@ -32,7 +32,7 @@ A retro black-and-white macOS menu bar game by **vividii kim**. Click the icon t
 - Turn Auto Roll on or off, and choose how often it rolls while idle.
 - The icon color follows the system appearance.
 
-Homepage: https://muse.ai/s/menu-bar-dice-homepage-xkxl75xzb6a0ru/IWsRB3wJfkdWXF5NwM3vKJR2_5CSVC6t_af0dlikl4A<br>
-Support: https://buymeacoffee.com/vividiikim
+Support: [Buy Me a Coffee](https://buymeacoffee.com/vividiikim)<br>
+Homepage: https://muse.ai/s/menu-bar-dice-homepage-xkxl75xzb6a0ru/IWsRB3wJfkdWXF5NwM3vKJR2_5CSVC6t_af0dlikl4A
 
 © 2026 vividii kim. All rights reserved.

@@ -32,7 +32,7 @@
 - 자동 롤을 켜거나 끄고, 대기 중 얼마나 자주 굴릴지 정할 수 있습니다.
 - 아이콘 색상은 시스템 화면 모드를 따릅니다.
 
-Homepage: https://muse.ai/s/menu-bar-dice-homepage-xkxl75xzb6a0ru/IWsRB3wJfkdWXF5NwM3vKJR2_5CSVC6t_af0dlikl4A<br>
-Support: https://buymeacoffee.com/vividiikim
+Support: [Buy Me a Coffee](https://buymeacoffee.com/vividiikim)<br>
+Homepage: https://muse.ai/s/menu-bar-dice-homepage-xkxl75xzb6a0ru/IWsRB3wJfkdWXF5NwM3vKJR2_5CSVC6t_af0dlikl4A
 
 © 2026 vividii kim. All rights reserved.

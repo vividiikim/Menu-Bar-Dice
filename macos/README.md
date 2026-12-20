@@ -21,7 +21,6 @@ A retro black-and-white macOS menu bar game by **vividii kim**. Click the icon t
 
 **First-open warning:** the app is not notarized by Apple, so macOS may block the first launch saying the developer cannot be verified. This is expected. Try opening it once, then go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Menu Bar Dice message (one time only). On older macOS, right-click the file → **Open** also works.
 
-**Prebuilt app zip (alternative):** download `MenuBarDice_v1.0_macOS.zip` from the same release page, unzip it, and drag **Menu Bar Dice.app** into your **Applications** folder.
 
 **Build from source:** download the source zip from the same release page, unzip it, and double-click `build.command`. Requires macOS 13+ and the Xcode Command Line Tools (`xcode-select --install`). `build.command` builds the app, installs it to `/Applications`, and launches it.
 

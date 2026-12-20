@@ -71,6 +71,9 @@ final class AppModel: ObservableObject {
     /// controller resizes its own window reference directly,
     /// instead of the view searching the window list by title.
     var onRequestSettingsResize: ((CGFloat) -> Void)?
+    /// Same ownership split for keyboard focus: the view asks,
+    /// the controller resigns its own Settings window only.
+    var onRequestClearRangeFocus: (() -> Void)?
 
     private let defaults = UserDefaults.standard
     private var loading = true
@@ -109,6 +112,12 @@ final class AppModel: ObservableObject {
             // Debug Tuning is kept as-is. Until that first
             // save, each launch re-applies this to the same
             // old JSON, which is the same result as before.
+            if decoded.schemaVersion > Tuning.currentSchemaVersion {
+                // Saved by a newer build: unknown fields were
+                // dropped on decode, so do not keep the future
+                // stamp (a later upgrade would skip migration).
+                decoded.schemaVersion = Tuning.currentSchemaVersion
+            }
             if decoded.schemaVersion < Tuning.currentSchemaVersion {
                 if decoded.baseSpeed == 12 || decoded.baseSpeed == 6 {
                     decoded.baseSpeed = 8
@@ -172,7 +181,6 @@ final class AppModel: ObservableObject {
 
     private func save() {
         guard !loading else { return }
-        defaults.set(mode.rawValue, forKey: "mode")
         defaults.set(autoRollEnabled, forKey: "autoRollEnabled")
         defaults.set(autoRollMinutes, forKey: "autoRollMinutes")
         defaults.set(digitMin, forKey: "digitMin")
@@ -302,7 +310,7 @@ struct SettingsView: View {
     /// goes through here.
     private func clearRangeFocus() {
         focusedRangeField = nil
-        NSApp.keyWindow?.makeFirstResponder(nil)
+        model.onRequestClearRangeFocus?()
     }
 
     /// On submit, tidy a crossed Min/Max pair into sorted order.
@@ -485,6 +493,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .onAppear {
+            clearRangeFocus()
             model.intervalDraft = min(60, max(1, model.autoRollMinutes))
             // The Settings window (and model) is reused, so
             // this state would otherwise keep the easter-egg
@@ -495,6 +504,7 @@ struct SettingsView: View {
             model.hideTemporaryTuning()
         }
         .onDisappear {
+            clearRangeFocus()
             // Note: closing the reused Settings window may not
             // fire onDisappear, so AppController also hides the
             // tuning in windowWillClose. Both paths are safe.

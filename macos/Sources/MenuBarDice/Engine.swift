@@ -70,7 +70,7 @@ struct ClickEngine {
     }
     var stageSpan: Int { stage == 1 ? tuning.clicksStage1to2 : tuning.clicksStage2to3 }
     var progress: Double {
-        guard stage < 3 else { return 0 }
+        guard stage < 3, stageSpan > 0 else { return 0 }
         return min(1, max(0, Double(count - stageStartThreshold) / Double(stageSpan)))
     }
     var appliedProgress: Double { tuning.penaltyDropsSpeed ? progress : peakProgress }
@@ -128,6 +128,7 @@ struct ClickEngine {
 
     /// Scale keeping stage ratios when the absolute cap bites (spec §5).
     static func capScale(tuning: Tuning, measuredFPS: Double, modeMultiplier: Double) -> Double {
+        guard measuredFPS.isFinite, measuredFPS > 0 else { return 1 }
         let cap = min(tuning.absoluteSpeedCap, measuredFPS * 0.8)
         let stage3Final = tuning.baseSpeed * tuning.stage3Multiplier * modeMultiplier
         guard stage3Final > 0 else { return 1 }
@@ -169,10 +170,12 @@ enum DecelPlanner {
     static func plan(tuning: Tuning, v0: Double, targetTime: Double, cells n: Int,
                      distanceToTarget r: Double, nearMiss: NearMiss) -> DecelPlan {
         let delta = Double(nearMiss.rawValue)
-        let dMin = max(Double(n) * tuning.decelMinDistanceFactor, 1)
+        let cells = max(1, n)
+        let targetTime = targetTime.isFinite && targetTime > 0 ? targetTime : 3.5
+        let dMin = max(Double(cells) * tuning.decelMinDistanceFactor, 1)
         if v0 < tuning.vMin {
             var d = r
-            while d < dMin { d += Double(n) }
+            while d < dMin { d += Double(cells) }
             return DecelPlan(distance: d, curveDistance: d + delta,
                              duration: max(0.1, (d + delta) * tuning.lastCellDelay),
                              exponent: 0, nearMiss: nearMiss,
@@ -182,14 +185,14 @@ enum DecelPlanner {
         var candidates: [Candidate] = []
         var k = 0
         while k < 10000 {
-            let d = r + Double(k * n)
+            let d = r + Double(k * cells)
             if d >= dMin {
                 let curve = d + delta
                 if curve > 0 {
                     candidates.append(Candidate(d: d, p: v0 * targetTime / curve - 1))
                 }
             }
-            if d > v0 * targetTime * 4 + Double(n) * 4 { break }
+            if d > v0 * targetTime * 4 + Double(cells) * 4 { break }
             k += 1
         }
         let inRange = candidates.filter { $0.p >= tuning.pMin && $0.p <= tuning.pMax }
@@ -202,7 +205,13 @@ enum DecelPlanner {
         let nearest = candidates.min { a, b in
             func dist(_ p: Double) -> Double { p < tuning.pMin ? tuning.pMin - p : p - tuning.pMax }
             return dist(a.p) < dist(b.p)
-        } ?? Candidate(d: dMin, p: tuning.pNominal)
+        } ?? Candidate(d: {
+                // Fallback must stay congruent to the target:
+                // smallest r + k*cells that reaches dMin.
+                var d = r
+                while d < dMin { d += Double(cells) }
+                return d
+            }(), p: tuning.pNominal)
         let p = min(tuning.pMax, max(tuning.pMin, nearest.p))
         let curve = nearest.d + delta
         let t2 = curve * (p + 1) / v0
@@ -335,12 +344,18 @@ enum ReactionPulse {
 
 enum ReactionPicker {
     static func probabilities(tuning: Tuning, stage: Int) -> (none: Double, light: Double, strong: Double) {
-        let m = tuning.reactionStageMultipliers[min(2, max(0, stage - 1))]
-        let light = tuning.reactionLight * m[0]
-        let strong = tuning.reactionStrong * m[1]
-        let total = tuning.reactionNone + light + strong
+        let rows = tuning.reactionStageMultipliers
+        let m = rows.indices.contains(min(2, max(0, stage - 1)))
+            ? rows[min(2, max(0, stage - 1))] : [1, 1]
+        func weight(_ value: Double) -> Double {
+            value.isFinite ? max(0, value) : 0
+        }
+        let none = weight(tuning.reactionNone)
+        let light = weight(tuning.reactionLight) * weight(m.first ?? 1)
+        let strong = weight(tuning.reactionStrong) * weight(m.count > 1 ? m[1] : 1)
+        let total = none + light + strong
         guard total > 0 else { return (1, 0, 0) }
-        return (tuning.reactionNone / total, light / total, strong / total)
+        return (none / total, light / total, strong / total)
     }
     static func pick(tuning: Tuning, stage: Int) -> Reaction {
         let p = probabilities(tuning: tuning, stage: stage)

@@ -7,10 +7,13 @@
 # shortcut inside the window.
 # NOTE: the app is only ad-hoc signed, not Apple-notarized, so macOS may warn
 # when opening the app for the first time.
-set -u
+set -eu
 cd "$(dirname "$0")"
 
 pause() { read -r -p "Press Enter to close..." _ || true; }
+# Any failed step stops packaging instead of reporting Done
+# with a broken app inside.
+trap 'echo "Packaging FAILED. Do not upload the output."; pause' ERR
 
 if ! xcode-select -p >/dev/null 2>&1 || ! command -v swift >/dev/null 2>&1 || ! command -v hdiutil >/dev/null 2>&1; then
   echo "Xcode Command Line Tools are required. Install them with:"
@@ -52,7 +55,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 WORK_TMP="$(mktemp -d)"
-trap 'rm -rf "$WORK_TMP"' EXIT
+trap 'hdiutil detach "$WORK_TMP/mount" -force >/dev/null 2>&1 || true; rm -rf "$WORK_TMP"' EXIT
 ICONSET="$WORK_TMP/AppIcon.iconset"
 mkdir -p "$ICONSET"
 for size in 16 32 128 256 512; do
@@ -84,10 +87,9 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 PLIST
 
 echo "Ad-hoc signing the app (not notarization)..."
-if ! codesign --force --deep --sign - "$APP"; then
-  echo "Warning: ad-hoc codesign failed."
-fi
-codesign --verify --deep --strict "$APP" && echo "Codesign verify OK." || echo "Codesign verify FAILED."
+codesign --force --deep --sign - "$APP"
+codesign --verify --deep --strict "$APP"
+echo "Codesign verify OK."
 
 echo "Creating $OUT_DMG ..."
 STAGE="$WORK_TMP/dmg-stage"
@@ -130,7 +132,9 @@ tell application "Finder"
 end tell
 APPLESCRIPT
   sync
-  hdiutil detach "$MOUNT_POINT" >/dev/null || hdiutil detach "$MOUNT_POINT" -force >/dev/null || true
+  if ! hdiutil detach "$MOUNT_POINT" >/dev/null; then
+    hdiutil detach "$MOUNT_POINT" -force >/dev/null
+  fi
 else
   echo "Warning: could not mount the DMG to set its layout; continuing anyway."
 fi

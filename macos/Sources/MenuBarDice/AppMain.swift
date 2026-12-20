@@ -70,6 +70,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
     private var diceTumbling = false
     private var idleSymbols: [String] = ["D5"]
     private var digitRangeWork: DispatchWorkItem?
+    private var digitRangeFixPending = false
 
     private var tuning: Tuning { model.tuning }
     private var activeMode: GameMode = .dice
@@ -88,6 +89,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         model.onRequestSettingsResize = { [weak self] height in
             self?.resizeSettingsWindow(contentHeight: height)
         }
+        model.onRequestClearRangeFocus = { [weak self] in
+            self?.settingsWindow?.makeFirstResponder(nil)
+        }
         model.onDigitRangeChange = { [weak self] in
             guard let self else { return }
             // Debounce: typing Max 99 -> 45 passes through "4", and the
@@ -97,10 +101,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
             // result inside the range stays fixed.
             self.digitRangeWork?.cancel()
             let work = DispatchWorkItem { [weak self] in
-                guard let self, self.mode == .digits, self.state == .idle else { return }
-                if let current = Int(self.idleSymbols.joined()),
-                   self.model.digitRange.contains(current) { return }
-                self.randomizeIdleSymbol(); self.render()
+                guard let self else { return }
+                // If a roll/reaction is running, keep the request
+                // pending; tick() re-checks on entering idle so an
+                // out-of-range shown number is not left behind.
+                if self.state != .idle {
+                    self.digitRangeFixPending = true
+                    return
+                }
+                self.fixDigitRangeIfNeeded()
             }
             self.digitRangeWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: work)
@@ -108,7 +117,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         observeSystem()
         randomizeIdleSymbol()
         render()
-        resetAutoTimer()
         if !UserDefaults.standard.bool(forKey: "launchedBefore") {
             UserDefaults.standard.set(true, forKey: "launchedBefore")
             let alert = NSAlert()
@@ -117,6 +125,19 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
             NSApp.activate(ignoringOtherApps: true)
             alert.runModal()
         }
+        // Arm auto-roll only after any first-launch modal, so a
+        // roll cannot start behind the alert.
+        resetAutoTimer()
+    }
+
+    /// Replace a shown Number only if it is outside the current
+    /// range; an in-range settled result stays fixed.
+    private func fixDigitRangeIfNeeded() {
+        digitRangeFixPending = false
+        guard mode == .digits, state == .idle else { return }
+        if let current = Int(idleSymbols.joined()),
+           model.digitRange.contains(current) { return }
+        randomizeIdleSymbol(); render()
     }
 
     private func observeSystem() {
@@ -219,6 +240,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         // The window/model are reused: never reopen with the
         // easter-egg tuning still revealed.
         model.hideTemporaryTuning()
+        settingsWindow?.makeFirstResponder(nil)
+        resizeSettingsWindow(contentHeight: 530)
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
     }
@@ -255,6 +278,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow,
               window === settingsWindow else { return }
+        window.makeFirstResponder(nil)
         model.hideTemporaryTuning()
     }
 
@@ -417,7 +441,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
     }
 
     private func startRoll(at now: Double, auto: Bool) {
-        guard Entitlements.isAvailable(mode) else { return }
+        guard Entitlements.isAvailable(mode) else { resetAutoTimer(); return }
         // A roll in progress must not let the idle auto-roll timer
         // fire mid-roll (it would skip and push the next auto roll
         // a full interval out); enterSettled restarts it.
@@ -551,7 +575,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         let now = CACurrentMediaTime()
         let rawDt = now - lastTick
         lastTick = now
-        if rawDt > 0, rawDt < 0.25 { measuredFPS = measuredFPS * 0.9 + (1.0 / rawDt) * 0.1 }
+        // Only rolling/decelerating ticks (60 Hz) count toward
+        // measuredFPS; the settled reaction runs at 120 Hz and
+        // would otherwise inflate the next roll's speed cap.
+        if (state == .rolling || state == .decelerating),
+           rawDt > 0, rawDt < 0.25 {
+            measuredFPS = measuredFPS * 0.9 + (1.0 / rawDt) * 0.1
+        }
         let dt = min(rawDt, tuning.dtCap)
         guard dt > 0 else { return }
 
@@ -577,6 +607,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
                 state = .idle
                 stopTimer()
                 if activeMode != model.mode { modeChanged() }
+                else if digitRangeFixPending { fixDigitRangeIfNeeded() }
             }
         case .idle:
             stopTimer()
@@ -768,7 +799,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
     private func autoRollFired() {
         let windowOpen = (settingsWindow?.isVisible ?? false) || (aboutWindow?.isVisible ?? false)
         let occluded = !(statusItem.button?.window?.occlusionState.contains(.visible) ?? true)
-        if state == .idle, !menuOpen, !windowOpen, !screenLocked, !occluded {
+        if state == .idle, !menuOpen, !windowOpen, !screenLocked, !occluded,
+           NSApp.modalWindow == nil {
             handleLeftClick(auto: true)
         } else {
             resetAutoTimer() // skip this cycle
@@ -779,7 +811,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
 
     private func render(now: Double = CACurrentMediaTime()) {
         var renderState = RenderState()
-        renderState.scale = tuning.baseScale
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
 
         switch state {
@@ -908,7 +939,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         // Only touch the button when the image actually changed:
         // cached discrete states return the identical image, and
         // reassigning it would make AppKit redraw for nothing.
-        let image = MenuBarRenderer.image(renderState, tuning: tuning)
+        let image = MenuBarRenderer.image(renderState)
         if statusItem.button?.image !== image {
             statusItem.button?.image = image
         }

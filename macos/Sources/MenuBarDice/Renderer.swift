@@ -80,7 +80,6 @@ enum SevenSegmentFont {
 
 struct RenderState: Hashable {
     var symbols: [String] = ["Y"]       // 1 or 2 glyphs
-    var scale: Int = 2
     var alpha: Double = 1
     var inverted: Bool = false
     var stripes: Bool = false
@@ -115,7 +114,7 @@ enum MenuBarRenderer {
     private static var imageCache: [RenderState: NSImage] = [:]
     private static let imageCacheLimit = 512
 
-    static func image(_ state: RenderState, tuning: Tuning) -> NSImage {
+    static func image(_ state: RenderState) -> NSImage {
         var state = state
         if state.symbols.isEmpty { state.symbols = [" "] }
         // Stripe fields only matter when stripes are on (they are
@@ -125,7 +124,9 @@ enum MenuBarRenderer {
             state.stripeOffset = 0
             state.stripeVertical = true
         }
-        let cacheable = state.pulse == 0 && state.alpha == 1
+        // Stripes move continuously, so they must never enter
+        // the discrete-state cache (one image per frame).
+        let cacheable = !state.stripes && state.pulse == 0 && state.alpha == 1
             && state.squashX == 1 && state.squashY == 1
         if cacheable, let cached = imageCache[state] { return cached }
         let size = imageSize
@@ -279,7 +280,7 @@ enum MenuBarRenderer {
             drawTriangleArrow(state.symbols[0], in: inner, squashX: CGFloat(state.squashX),
                               squashY: CGFloat(state.squashY), alpha: state.alpha)
         } else if glyphCount == 1, state.symbols[0] == "O" || state.symbols[0] == "X" {
-            drawOX(state.symbols[0], in: inner, alpha: state.alpha)
+            drawOX(state.symbols[0], in: inner, alpha: state.alpha, pulse: pulse)
         } else if isDigits {
             drawDigits(alpha: state.alpha)
         } else {
@@ -313,7 +314,7 @@ enum MenuBarRenderer {
     }
 
     /// Large dice pips inside the square frame. Pip centers sit on a 3x3 grid
-    /// across the 20pt frame, so the face fills the tile instead of shrinking
+    /// across the 19pt frame, so the face fills the tile instead of shrinking
     /// into a small 5x7 glyph.
     private static func drawDicePips(face: Int, frame: NSRect, pipSize: CGFloat, alpha: Double) {
         let patterns: [Int: [(Int, Int)]] = [ // (column, row from top)
@@ -358,11 +359,13 @@ enum MenuBarRenderer {
 
     /// O as a perfect circle (not the tall 5x7 oval glyph), X as diagonals
     /// of the same square, so the pair matches in size and weight.
-    private static func drawOX(_ symbol: String, in rect: NSRect, alpha: Double) {
+    private static func drawOX(_ symbol: String, in rect: NSRect, alpha: Double,
+                               pulse: CGFloat) {
         let side = min(rect.width, rect.height) * 0.72 // clear margin from the border
         let box = NSRect(x: rect.midX - side / 2, y: rect.midY - side / 2,
                          width: side, height: side)
-        let lineWidth: CGFloat = 2
+        // Grow with the reaction pulse like border/pips/digits.
+        let lineWidth: CGFloat = 2 + 0.5 * pulse
         NSColor.black.withAlphaComponent(alpha).setStroke()
         if symbol == "O" {
             let circle = NSBezierPath(ovalIn: box.insetBy(dx: lineWidth / 2, dy: lineWidth / 2))

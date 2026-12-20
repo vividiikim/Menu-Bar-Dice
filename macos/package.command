@@ -6,10 +6,13 @@
 # GitHub release. Users then just unzip and drag the app to Applications.
 # NOTE: ad-hoc signing is NOT Apple notarization. First launch on another Mac
 # will still show a warning (see INSTALL.txt inside the zip).
-set -u
+set -eu
 cd "$(dirname "$0")"
 
 pause() { read -r -p "Press Enter to close..." _ || true; }
+# Any failed step stops packaging instead of reporting Done
+# with a broken app inside.
+trap 'echo "Packaging FAILED. Do not upload the output."; pause' ERR
 
 if ! xcode-select -p >/dev/null 2>&1 || ! command -v swift >/dev/null 2>&1; then
   echo "Xcode Command Line Tools are required. Install them with:"
@@ -83,10 +86,9 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 PLIST
 
 echo "Ad-hoc signing (not notarization)..."
-if ! codesign --force --deep --sign - "$APP"; then
-  echo "Warning: ad-hoc codesign failed."
-fi
-codesign --verify --deep --strict "$APP" && echo "Codesign verify OK." || echo "Codesign verify FAILED."
+codesign --force --deep --sign - "$APP"
+codesign --verify --deep --strict "$APP"
+echo "Codesign verify OK."
 
 echo "Creating $OUT_ZIP ..."
 STAGE="$(mktemp -d)"

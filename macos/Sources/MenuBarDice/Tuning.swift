@@ -222,6 +222,23 @@ extension Tuning {
         invertBoxPaddingDots = try c.decode(Int.self, forKey: .invertBoxPaddingDots)
         baseScale = try c.decode(Int.self, forKey: .baseScale)
         reactionScale = try c.decode(Int.self, forKey: .reactionScale)
+        // Saved/hand-edited JSON must not crash indexing:
+        // pad/truncate stage arrays to the expected shape and
+        // replace non-finite or non-positive factors with defaults.
+        let defaultFactors = [1.0, 1.3, 1.6]
+        decelStageFactors = (0..<3).map { i in
+            let v = i < decelStageFactors.count ? decelStageFactors[i] : defaultFactors[i]
+            return v.isFinite && v > 0 ? v : defaultFactors[i]
+        }
+        let defaultMultipliers = [[1.0, 1.0], [1.3, 1.5], [1.6, 3.0]]
+        reactionStageMultipliers = (0..<3).map { i in
+            let row = i < reactionStageMultipliers.count
+                ? reactionStageMultipliers[i] : defaultMultipliers[i]
+            return (0..<2).map { j in
+                let v = j < row.count ? row[j] : defaultMultipliers[i][j]
+                return v.isFinite && v >= 0 ? v : defaultMultipliers[i][j]
+            }
+        }
     }
 }
 

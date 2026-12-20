@@ -11,7 +11,7 @@ vividii kim의 레트로 흑백 macOS 메뉴바 주사위·선택 게임.
 
 최신 릴리즈 다운로드: https://github.com/vividiikim/menu-bar-dice/releases/latest
 
-`MenuBarDice_v1.0_macOS.pkg`를 받아 더블클릭하면 응용 프로그램 폴더에 설치됩니다. 완성 앱 zip과 소스 zip도 릴리즈 페이지에 있으며, 설치 방법과 첫 실행 경고 안내는 [macos/README.ko.md](macos/README.ko.md)를 보세요.
+`MenuBarDice_v1.0_macOS.dmg`를 받아 열고, 앱을 응용 프로그램 바로가기 위로 끌어다 넣으세요. 완성 앱 zip과 소스 zip도 릴리즈 페이지에 있으며, 설치 방법과 첫 실행 경고 안내는 [macos/README.ko.md](macos/README.ko.md)를 보세요.
 
 ## 후원 / 정보
 

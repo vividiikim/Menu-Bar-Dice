@@ -17,15 +17,15 @@
 - 우클릭하면 설정, 로그인 시 자동 실행, 정보, 나가기 메뉴가 나옵니다.
 
 ## 설치
-**설치 파일 (가장 쉬움):** https://github.com/vividiikim/menu-bar-dice/releases/latest 에서 `MenuBarDice_v1.0_macOS.pkg`를 받아 더블클릭하세요. 설치 창 안내대로 계속 → 설치를 누르면(맥 비밀번호를 물어볼 수 있습니다) **Menu Bar Dice.app**이 **응용 프로그램** 폴더에 설치됩니다. 응용 프로그램에서 실행하면 메뉴바에 주사위 타일이 나타납니다(Dock 아이콘은 없습니다). 빌드 도구 필요 없습니다. macOS 13+ 필요.
+**DMG (가장 쉬움):** https://github.com/vividiikim/menu-bar-dice/releases/latest 에서 `MenuBarDice_v1.0_macOS.dmg`를 받아 여세요. 창 안의 **Menu Bar Dice.app**을 **응용 프로그램** 바로가기 위로 끌어다 넣은 뒤, 디스크 이미지를 추출하고 응용 프로그램에서 앱을 실행하세요. 메뉴바에 주사위 타일이 나타납니다(Dock 아이콘은 없습니다). 빌드 도구 필요 없습니다. macOS 13+ 필요.
 
-**첫 실행 경고:** 애플 공증을 받지 않은 설치 파일과 앱이라 처음 열 때 개발자를 확인할 수 없다는 경고로 막힐 수 있습니다. 정상입니다. 한 번 열기를 시도한 뒤 **시스템 설정 → 개인정보 보호 및 보안**으로 가서 아래쪽의 **그래도 열기**를 누르세요(처음 한 번만). 구버전 macOS에서는 파일을 우클릭 → **열기**도 됩니다.
+**첫 실행 경고:** 애플 공증을 받지 않은 앱이라 처음 실행할 때 개발자를 확인할 수 없다는 경고로 막힐 수 있습니다. 정상입니다. 한 번 열기를 시도한 뒤 **시스템 설정 → 개인정보 보호 및 보안**으로 가서 아래쪽의 **그래도 열기**를 누르세요(처음 한 번만). 구버전 macOS에서는 파일을 우클릭 → **열기**도 됩니다.
 
 **완성 앱 zip (대안):** 같은 릴리즈 페이지에서 `MenuBarDice_v1.0_macOS.zip`을 받아 압축을 풀고, **Menu Bar Dice.app**을 **응용 프로그램** 폴더에 끌어다 넣으세요.
 
 **소스 빌드:** 같은 릴리즈 페이지에서 소스 zip을 받아 압축을 풀고 `build.command`를 더블클릭하세요. macOS 13+와 Xcode Command Line Tools(`xcode-select --install`)가 필요합니다. 빌드해서 `/Applications`에 넣고 실행합니다.
 
-**배포용 설치 파일 만들기(개발자용):** 맥에서 `package-pkg.command`를 더블클릭하면 유니버설 바이너리(Apple Silicon + Intel, 가능할 때)로 빌드해 `Menu Bar Dice.app`을 만들고 임시 서명한 뒤, GitHub 릴리즈에 올릴 서명 없는 `MenuBarDice_v1.0_macOS.pkg` 설치 파일(응용 프로그램 폴더에 설치)을 생성합니다. `package.command`는 같은 방식으로 대안인 완성 앱 zip(`MenuBarDice_v1.0_macOS.zip`, 앱 + `INSTALL.txt`)을 만듭니다. 둘 다 공증이 아니므로 위 첫 실행 경고는 그대로 뜹니다.
+**배포용 DMG 만들기(개발자용):** 맥에서 `package-dmg.command`를 더블클릭하면 유니버설 바이너리(Apple Silicon + Intel, 가능할 때)로 빌드해 `Menu Bar Dice.app`을 만들고 임시 서명한 뒤, GitHub 릴리즈에 올릴 `MenuBarDice_v1.0_macOS.dmg`(앱 + 응용 프로그램 바로가기, 끌어다 넣는 설치 창)를 생성합니다. `package.command`는 같은 방식으로 대안인 완성 앱 zip(`MenuBarDice_v1.0_macOS.zip`, 앱 + `INSTALL.txt`)을 만듭니다. 임시 서명은 공증이 아니므로 위 첫 실행 경고는 그대로 뜹니다.
 
 ## 설정
 - 모드를 선택할 수 있습니다.

@@ -11,7 +11,7 @@ A retro black-and-white macOS menu bar dice and choice game by vividii kim.
 
 Download the latest release: https://github.com/vividiikim/menu-bar-dice/releases/latest
 
-Download `MenuBarDice_v1.0_macOS.pkg` and double-click it to install into Applications. A prebuilt app zip and the source zip are also on the release page; see [macos/README.md](macos/README.md) for install details and the first-open warning.
+Download `MenuBarDice_v1.0_macOS.dmg`, open it, and drag the app onto the Applications shortcut. A prebuilt app zip and the source zip are also on the release page; see [macos/README.md](macos/README.md) for install details and the first-open warning.
 
 ## Support / About
 

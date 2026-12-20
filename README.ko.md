@@ -33,6 +33,7 @@
 - 아이콘 색상은 시스템 화면 모드를 따릅니다.
 
 후원: https://buymeacoffee.com/vividiikim
+
 홈페이지: https://muse.ai/s/menu-bar-dice-homepage-xkxl75xzb6a0ru/IWsRB3wJfkdWXF5NwM3vKJR2_5CSVC6t_af0dlikl4A
 
 © 2026 vividii kim. All rights reserved.

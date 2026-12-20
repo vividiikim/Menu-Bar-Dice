@@ -3,16 +3,18 @@
 A retro black-and-white macOS menu bar game by **vividii kim**. Click the icon to roll; click fast to speed up through 3 stages. The result is decided the moment the roll starts — clicking only changes the show, never the odds. Once settled, the result image stays fixed until the next roll. Every mode uses the same square menu-bar tile (dice are large pips inside the square border, Number uses a seven-segment LED font in the same square, with a small clear margin between every mode's glyphs and the border). The UI is English only.
 
 ## Modes
-- **Dice** (default; the app always starts on Dice) — tumbles in all directions, then settles vertically (opposite faces sum to 7)
-- **O / X** — pachinko-style reel; O is a perfect circle
-- **Y / N** — pachinko-style reel
-- **Up / Down**, **Left / Right** — flipping cards with slim filled triangle-head arrows (Left/Right flips around a vertical axis, Up/Down around a horizontal axis)
-- **Number** — seven-segment LED digits drawn in code (same font while rolling and settled), same color as the border, each reel stops independently; in Settings it is the last, double-height box: Number on the top line, Min/Max (default 00–99, typeable by keyboard, always shown as two digits) on the bottom line
+- Dice
+- O / X
+- Y / N
+- Up / Down
+- Left / Right
+- Number
 
 ## How to play
-- Left-click: start a roll. One click is enough — it stops on its own.
-- The roll starts at 8 cells/sec; stages run 8 / 16 / 28 cells/sec. Keep clicking fast (within 300 ms) to build count and reach stage 2 (13, the inversion flashes twice; from 20% of the way to stage 3 (count 27) the whole tile shakes left-right with 1.4pt total travel, and past 70% (count 60) it switches to a fast left-right/up-down shake with 1.8pt total travel, alternating between the horizontal and vertical axes 30 steps a second) and stage 3 (79, that inversion repeats inverted/normal every 85 ms and the shaking stays on, both only while you keep clicking — stop clicking and the inversion snaps back to normal and the shaking stops with it, right after your last click, and neither shows during deceleration). Slipping the rhythm while a chain is alive costs count (−2 / −10); waiting too long just breaks the chain.
-- Right-click: Settings / Launch at Login / About / Quit. About shows a fresh random dice face (1–6) every time it opens. Settings/About are ordinary windows (normal level — other windows can cover them, and clicking the icon to roll does not pull them to the front), and they stay on the desktop where you opened them — they do not follow you across Mission Control desktops.
+- Left-click the menu bar tile to roll. One click is enough — it stops on its own.
+- Keep clicking fast to build up stages, with inversion and shake effects.
+- When it settles, the reaction pulse shows how strong the signal is. Keep rolling until you get a strong Yes, or a strong 6.
+- Right-click for Settings, Launch at Login, About, and Quit.
 
 ## Install
 **Prebuilt app (easiest):** download `MenuBarDice_v1.0_macOS.zip` from https://github.com/vividiikim/menu-bar-dice/releases/latest, unzip it, and drag **Menu Bar Dice.app** into your **Applications** folder. No build tools needed. Requires macOS 13+.

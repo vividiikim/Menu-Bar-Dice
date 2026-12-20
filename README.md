@@ -1,6 +1,6 @@
 # Menu Bar Dice
 
-A retro black-and-white macOS menu bar game by **vividii kim**. Click the icon to roll; click fast to speed up through 3 stages. The result is decided the moment the roll starts — clicking only changes the show, never the odds. Once settled, the result image stays fixed until the next roll. Every mode uses the same square menu-bar tile (dice are large pips inside the square border, Number uses a seven-segment LED font in the same square, with a small clear margin between every mode's glyphs and the border). The UI is English only.
+A retro black-and-white macOS menu bar game. Click the icon to roll; click fast to speed up through 3 stages. The result is decided the moment the roll starts — clicking only changes the show, never the odds. Once settled, the result image stays fixed until the next roll. Every mode uses the same square menu-bar tile (dice are large pips inside the square border, Number uses a seven-segment LED font in the same square, with a small clear margin between every mode's glyphs and the border). The UI is English only.
 
 ## Modes
 - Dice

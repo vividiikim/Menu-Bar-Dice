@@ -314,7 +314,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
             smallText.orientation = .vertical
             smallText.alignment = .centerX
             smallText.spacing = 8
-            for text in ["MADE BY VIVIDII KIM", "VERSION 1.0"] {
+            for text in ["VERSION 1.0"] {
                 let iv = NSImageView(image: MenuBarRenderer.textImage(text, scale: 1))
                 iv.contentTintColor = .labelColor
                 smallText.addArrangedSubview(iv)

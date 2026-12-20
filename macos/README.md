@@ -17,13 +17,15 @@ A retro black-and-white macOS menu bar game by **vividii kim**. Click the icon t
 - Right-click for Settings, Launch at Login, About, and Quit.
 
 ## Install
-**Prebuilt app (easiest):** download `MenuBarDice_v1.0_macOS.zip` from https://github.com/vividiikim/menu-bar-dice/releases/latest, unzip it, and drag **Menu Bar Dice.app** into your **Applications** folder. No build tools needed. Requires macOS 13+.
+**Installer (easiest):** download `MenuBarDice_v1.0_macOS.pkg` from https://github.com/vividiikim/menu-bar-dice/releases/latest and double-click it. Follow the installer (Continue → Install; macOS may ask for your password) and **Menu Bar Dice.app** is installed into your **Applications** folder. Open it from Applications — the dice tile appears in the menu bar (there is no Dock icon). No build tools needed. Requires macOS 13+.
 
-**First-launch warning:** the app is not notarized by Apple, so macOS may block the first launch saying the developer cannot be verified. This is expected. Try opening it once, then go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Menu Bar Dice message (one time only). On older macOS, right-click the app in Applications → **Open** also works.
+**First-open warning:** the installer and app are not notarized by Apple, so macOS may block the first open saying the developer cannot be verified. This is expected. Try opening it once, then go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the Menu Bar Dice message (one time only). On older macOS, right-click the file → **Open** also works.
+
+**Prebuilt app zip (alternative):** download `MenuBarDice_v1.0_macOS.zip` from the same release page, unzip it, and drag **Menu Bar Dice.app** into your **Applications** folder.
 
 **Build from source:** download the source zip from the same release page, unzip it, and double-click `build.command`. Requires macOS 13+ and the Xcode Command Line Tools (`xcode-select --install`). `build.command` builds the app, installs it to `/Applications`, and launches it.
 
-**Maintainer — make the prebuilt zip:** double-click `package.command` on a Mac. It builds a universal binary (Apple Silicon + Intel) when possible, assembles and ad-hoc signs `Menu Bar Dice.app`, and creates `MenuBarDice_v1.0_macOS.zip` (app + `INSTALL.txt`) to upload to the GitHub release. Ad-hoc signing is not notarization, so the first-launch warning above still applies.
+**Maintainer — make the installer:** double-click `package-pkg.command` on a Mac. It builds a universal binary (Apple Silicon + Intel) when possible, assembles and ad-hoc signs `Menu Bar Dice.app`, and creates the unsigned `MenuBarDice_v1.0_macOS.pkg` installer (installs into `/Applications`) to upload to the GitHub release. `package.command` makes the alternative prebuilt zip (`MenuBarDice_v1.0_macOS.zip`, app + `INSTALL.txt`) the same way. Neither is notarization, so the first-open warning above still applies.
 
 ## Settings
 - Choose a mode.

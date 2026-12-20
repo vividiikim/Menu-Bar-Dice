@@ -2,6 +2,14 @@ import Foundation
 
 /// All numeric constants live here (spec §0/§11). Nothing else hard-codes tuning values.
 struct Tuning: Codable, Equatable {
+    /// Saved-data schema version, so migrations run once by
+    /// version instead of guessing from values every launch.
+    /// JSON saved before this field existed decodes as 0
+    /// (see the custom decoder below); AppModel migrates
+    /// version 0 once and stamps it current. New/reset
+    /// Tuning values are already current.
+    static let currentSchemaVersion = 1
+    var schemaVersion: Int = Tuning.currentSchemaVersion
     // Click judgement
     var tFast: Double = 0.300
     var tBreak: Double = 0.700
@@ -97,6 +105,7 @@ struct Tuning: Codable, Equatable {
     /// keys) and stops the old-default reactionDuration migration
     /// from overriding a value the user dialed in.
     private enum CodingKeys: String, CodingKey {
+        case schemaVersion
         case tFast, tBreak, clicksStage1to2, clicksStage2to3
         case penaltyStage1, penaltyStage2, decelFloorCount
         case rollStartBufferCount, penaltyDecelWaitsMinTime
@@ -133,6 +142,86 @@ struct Tuning: Codable, Equatable {
         nearMiss exact/short/over = \(nearMissExact)/\(nearMissShort)/\(nearMissOver)
         stripe enter/exit = \(stripeEnterSpeed)/\(stripeExitSpeed)
         """
+    }
+}
+
+extension Tuning {
+    /// Custom decoder for one reason: schemaVersion must be
+    /// optional on decode, because Tuning JSON saved by older
+    /// builds has no such key and the synthesized decoder
+    /// would reject the whole saved tuning. Missing decodes
+    /// as 0 (pre-versioning), which AppModel migrates once.
+    /// Every other key stays required exactly as before, and
+    /// the easter-egg fields excluded from CodingKeys keep
+    /// their baked defaults, also as before. Encoding stays
+    /// synthesized from CodingKeys, so saved JSON now carries
+    /// schemaVersion. Declared in an extension so the
+    /// memberwise initializer (Tuning()) is preserved.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 0
+        tFast = try c.decode(Double.self, forKey: .tFast)
+        tBreak = try c.decode(Double.self, forKey: .tBreak)
+        clicksStage1to2 = try c.decode(Int.self, forKey: .clicksStage1to2)
+        clicksStage2to3 = try c.decode(Int.self, forKey: .clicksStage2to3)
+        penaltyStage1 = try c.decode(Int.self, forKey: .penaltyStage1)
+        penaltyStage2 = try c.decode(Int.self, forKey: .penaltyStage2)
+        decelFloorCount = try c.decode(Int.self, forKey: .decelFloorCount)
+        rollStartBufferCount = try c.decode(Int.self, forKey: .rollStartBufferCount)
+        penaltyDecelWaitsMinTime = try c.decode(Bool.self, forKey: .penaltyDecelWaitsMinTime)
+        decelWaitAfterClick = try c.decode(Double.self, forKey: .decelWaitAfterClick)
+        minRollTime = try c.decode(Double.self, forKey: .minRollTime)
+        maxRollTime = try c.decode(Double.self, forKey: .maxRollTime)
+        baseSpeed = try c.decode(Double.self, forKey: .baseSpeed)
+        stage2Multiplier = try c.decode(Double.self, forKey: .stage2Multiplier)
+        stage3Multiplier = try c.decode(Double.self, forKey: .stage3Multiplier)
+        microAccelMaxRatio = try c.decode(Double.self, forKey: .microAccelMaxRatio)
+        modeSpeedMultiplier = try c.decode([String: Double].self, forKey: .modeSpeedMultiplier)
+        absoluteSpeedCap = try c.decode(Double.self, forKey: .absoluteSpeedCap)
+        penaltyDropsSpeed = try c.decode(Bool.self, forKey: .penaltyDropsSpeed)
+        speedUpSmoothing = try c.decode(Double.self, forKey: .speedUpSmoothing)
+        speedDownSmoothing = try c.decode(Double.self, forKey: .speedDownSmoothing)
+        vMin = try c.decode(Double.self, forKey: .vMin)
+        stripeEnterSpeed = try c.decode(Double.self, forKey: .stripeEnterSpeed)
+        stripeExitSpeed = try c.decode(Double.self, forKey: .stripeExitSpeed)
+        displayCarryCap = try c.decode(Int.self, forKey: .displayCarryCap)
+        minCellDisplayTime = try c.decode(Double.self, forKey: .minCellDisplayTime)
+        settledMaxWait = try c.decode(Double.self, forKey: .settledMaxWait)
+        dtCap = try c.decode(Double.self, forKey: .dtCap)
+        decelTimeMin = try c.decode(Double.self, forKey: .decelTimeMin)
+        decelTimeMax = try c.decode(Double.self, forKey: .decelTimeMax)
+        decelStageFactors = try c.decode([Double].self, forKey: .decelStageFactors)
+        pNominal = try c.decode(Double.self, forKey: .pNominal)
+        pMin = try c.decode(Double.self, forKey: .pMin)
+        pMax = try c.decode(Double.self, forKey: .pMax)
+        decelMinDistanceFactor = try c.decode(Double.self, forKey: .decelMinDistanceFactor)
+        tRatioMin = try c.decode(Double.self, forKey: .tRatioMin)
+        tRatioMax = try c.decode(Double.self, forKey: .tRatioMax)
+        nearMissExact = try c.decode(Double.self, forKey: .nearMissExact)
+        nearMissShort = try c.decode(Double.self, forKey: .nearMissShort)
+        nearMissOver = try c.decode(Double.self, forKey: .nearMissOver)
+        lastCellDelay = try c.decode(Double.self, forKey: .lastCellDelay)
+        // Excluded from CodingKeys (own defaults keys in
+        // AppModel); baked defaults, applied over after decode.
+        finalSymbolHold = 0.5
+        digitStopDelayMin = try c.decode(Double.self, forKey: .digitStopDelayMin)
+        digitStopDelayMax = try c.decode(Double.self, forKey: .digitStopDelayMax)
+        reactionNone = try c.decode(Double.self, forKey: .reactionNone)
+        reactionLight = try c.decode(Double.self, forKey: .reactionLight)
+        reactionStrong = try c.decode(Double.self, forKey: .reactionStrong)
+        reactionStageMultipliers = try c.decode([[Double]].self, forKey: .reactionStageMultipliers)
+        reactionDuration = 0.12
+        reactionPulseGap = 0.45
+        reactionCurveExponent = 2.30
+        blinkCount = try c.decode(Int.self, forKey: .blinkCount)
+        blinkCycleTime = try c.decode(Double.self, forKey: .blinkCycleTime)
+        blinkMinAlpha = try c.decode(Double.self, forKey: .blinkMinAlpha)
+        invertCount = try c.decode(Int.self, forKey: .invertCount)
+        invertOnTime = try c.decode(Double.self, forKey: .invertOnTime)
+        invertOffTime = try c.decode(Double.self, forKey: .invertOffTime)
+        invertBoxPaddingDots = try c.decode(Int.self, forKey: .invertBoxPaddingDots)
+        baseScale = try c.decode(Int.self, forKey: .baseScale)
+        reactionScale = try c.decode(Int.self, forKey: .reactionScale)
     }
 }
 

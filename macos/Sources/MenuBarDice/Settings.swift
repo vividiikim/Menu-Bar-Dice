@@ -66,6 +66,11 @@ final class AppModel: ObservableObject {
     var onModeChange: (() -> Void)?
     var onAutoRollChange: (() -> Void)?
     var onDigitRangeChange: (() -> Void)?
+    /// Set by AppController, which owns the Settings window:
+    /// SettingsView asks for a content height and the
+    /// controller resizes its own window reference directly,
+    /// instead of the view searching the window list by title.
+    var onRequestSettingsResize: ((CGFloat) -> Void)?
 
     private let defaults = UserDefaults.standard
     private var loading = true
@@ -92,29 +97,41 @@ final class AppModel: ObservableObject {
         digitMax = min(99, max(0, defaults.object(forKey: "digitMax") as? Int ?? 99))
         if let data = defaults.data(forKey: "tuning"),
            var decoded = try? JSONDecoder().decode(Tuning.self, from: data) {
-            // Migrate saved old defaults so existing installs also get
-            // the current initial speed (12 or 6 -> 8; stages then run
-            // 8 / 16 / 28) and the matching decel floor.
-            if decoded.baseSpeed == 12 || decoded.baseSpeed == 6 {
-                decoded.baseSpeed = 8
+            // One-time legacy migration, gated by schemaVersion
+            // instead of guessing from values on every launch:
+            // Tuning JSON saved before schemaVersion existed
+            // decodes as version 0 and gets exactly the old
+            // treatment once (old default speed 12 or 6 -> 8,
+            // stages then run 8 / 16 / 28; decel floor
+            // 1.0 -> 0.4), then is stamped current. The stamp
+            // persists on the next save(), after which a value
+            // the user deliberately sets to 6, 12, or 1.0 in
+            // Debug Tuning is kept as-is. Until that first
+            // save, each launch re-applies this to the same
+            // old JSON, which is the same result as before.
+            if decoded.schemaVersion < Tuning.currentSchemaVersion {
+                if decoded.baseSpeed == 12 || decoded.baseSpeed == 6 {
+                    decoded.baseSpeed = 8
+                }
+                // Reaction pulse: old defaults were 0.6, then 0.36, then
+                // 0.18, then 0.09, then 0.15, then 0.11 per pulse.
+                // reactionDuration is excluded from Tuning JSON (see
+                // CodingKeys), so a decoded Tuning always carries the
+                // current 0.12 default and old saved values are dropped
+                // on decode; the check below is only a safeguard. A
+                // dialed-in Temporary slider value is applied after
+                // this block from its own defaults key and wins.
+                if abs(decoded.reactionDuration - 0.6) < 0.0001
+                    || abs(decoded.reactionDuration - 0.36) < 0.0001
+                    || abs(decoded.reactionDuration - 0.18) < 0.0001
+                    || abs(decoded.reactionDuration - 0.09) < 0.0001
+                    || abs(decoded.reactionDuration - 0.15) < 0.0001
+                    || abs(decoded.reactionDuration - 0.11) < 0.0001 {
+                    decoded.reactionDuration = 0.12
+                }
+                if decoded.decelMinDistanceFactor == 1.0 { decoded.decelMinDistanceFactor = 0.4 }
+                decoded.schemaVersion = Tuning.currentSchemaVersion
             }
-            // Reaction pulse: old defaults were 0.6, then 0.36, then
-            // 0.18, then 0.09, then 0.15, then 0.11 per pulse.
-            // reactionDuration is excluded from Tuning JSON (see
-            // CodingKeys), so a decoded Tuning always carries the
-            // current 0.12 default and old saved values are dropped
-            // on decode; the check below is only a safeguard. A
-            // dialed-in Temporary slider value is applied after
-            // this block from its own defaults key and wins.
-            if abs(decoded.reactionDuration - 0.6) < 0.0001
-                || abs(decoded.reactionDuration - 0.36) < 0.0001
-                || abs(decoded.reactionDuration - 0.18) < 0.0001
-                || abs(decoded.reactionDuration - 0.09) < 0.0001
-                || abs(decoded.reactionDuration - 0.15) < 0.0001
-                || abs(decoded.reactionDuration - 0.11) < 0.0001 {
-                decoded.reactionDuration = 0.12
-            }
-            if decoded.decelMinDistanceFactor == 1.0 { decoded.decelMinDistanceFactor = 0.4 }
             tuning = decoded
         } else {
             tuning = Tuning()
@@ -260,29 +277,6 @@ struct SettingsView: View {
         if model.followSystemClicks >= 30 {
             model.followSystemClicks = 0
             model.showTemporaryTuning = true
-        }
-    }
-
-    /// Grow/shrink the Settings window to match the form
-    /// height when the easter-egg section appears, keeping
-    /// the window's top edge in place.
-    private func resizeSettingsWindow(contentHeight: CGFloat) {
-        DispatchQueue.main.async {
-            guard let window = NSApp.windows.first(
-                where: { $0.title == "Menu Bar Dice Settings" }) else { return }
-            let chrome = window.frame.height - window.contentLayoutRect.height
-            let target = contentHeight + chrome
-            guard abs(window.frame.height - target) > 0.5 else { return }
-            var frame = window.frame
-            frame.origin.y += frame.height - target
-            frame.size.height = target
-            // Growing to 760 must not push the window off the
-            // bottom (or top) of the screen it is on.
-            if let visible = window.screen?.visibleFrame {
-                frame.origin.y = min(max(frame.origin.y, visible.minY),
-                                     max(visible.minY, visible.maxY - target))
-            }
-            window.setFrame(frame, display: true, animate: true)
         }
     }
 
@@ -507,7 +501,9 @@ struct SettingsView: View {
             model.hideTemporaryTuning()
         }
         .onChange(of: model.showTemporaryTuning) { shown in
-            resizeSettingsWindow(contentHeight: shown ? 760 : 530)
+            // AppController owns the window and resizes its
+            // own reference; no title search from the view.
+            model.onRequestSettingsResize?(shown ? 760 : 530)
         }
         .frame(width: 420, height: model.showTemporaryTuning ? 760 : 530)
         .onChange(of: model.mode) { newMode in

@@ -40,6 +40,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
     private var lastClickTime: Double = 0
     private var lastClickInterval: Double? = nil // for the adaptive effect hold
     private var lastTick: Double = CACurrentMediaTime()
+    /// Rolling speed only: set at roll start, smoothed in
+    /// updateSpeed, read by advanceRolling and captured into
+    /// decelEntrySpeed when deceleration begins. Deceleration
+    /// itself follows each track's plan, so it never writes
+    /// this (a shared write there was dead and misleading
+    /// with two Number tracks).
     private var currentSpeed: Double = 0
     private var decelEntrySpeed: Double = 0
     private var decelBeginAt: Double? = nil // penalty-decel min-time wait
@@ -79,6 +85,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         activeMode = model.mode
         model.onModeChange = { [weak self] in self?.modeChanged() }
         model.onAutoRollChange = { [weak self] in self?.resetAutoTimer() }
+        model.onRequestSettingsResize = { [weak self] height in
+            self?.resizeSettingsWindow(contentHeight: height)
+        }
         model.onDigitRangeChange = { [weak self] in
             guard let self else { return }
             // Debounce: typing Max 99 -> 45 passes through "4", and the
@@ -212,6 +221,31 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         model.hideTemporaryTuning()
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Grow/shrink the Settings window to match the form
+    /// height when the easter-egg section appears, keeping
+    /// the window's top edge in place. Uses this controller's
+    /// own settingsWindow reference (the view asks through
+    /// model.onRequestSettingsResize); no window-list search
+    /// by title, so renaming the window cannot break resizing.
+    private func resizeSettingsWindow(contentHeight: CGFloat) {
+        DispatchQueue.main.async { [weak self] in
+            guard let window = self?.settingsWindow else { return }
+            let chrome = window.frame.height - window.contentLayoutRect.height
+            let target = contentHeight + chrome
+            guard abs(window.frame.height - target) > 0.5 else { return }
+            var frame = window.frame
+            frame.origin.y += frame.height - target
+            frame.size.height = target
+            // Growing to 760 must not push the window off the
+            // bottom (or top) of the screen it is on.
+            if let visible = window.screen?.visibleFrame {
+                frame.origin.y = min(max(frame.origin.y, visible.minY),
+                                     max(visible.minY, visible.maxY - target))
+            }
+            window.setFrame(frame, display: true, animate: true)
+        }
     }
 
     /// Closing Settings hides the easter-egg tuning again.
@@ -606,7 +640,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
             if elapsed < plan.duration {
                 let fraction = DecelPlanner.curveFraction(t: elapsed, duration: plan.duration, exponent: plan.exponent)
                 tracks[i].logical = tracks[i].planStartLogical + plan.curveDistance * fraction
-                currentSpeed = decelEntrySpeed * pow(max(0, 1 - elapsed / plan.duration), plan.exponent)
             } else {
                 // Near-miss final step: short = one more click forward, over = step back.
                 if tracks[i].curveDoneAt == nil { tracks[i].curveDoneAt = now }
@@ -630,7 +663,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
                     ? 1
                     : min(1, (now - (tracks[i].curveDoneAt ?? now)) / max(0.01, tuning.lastCellDelay))
                 tracks[i].logical = curveEnd + (final - curveEnd) * stepT
-                currentSpeed = 0
                 if stepT >= 1 {
                     tracks[i].logical = final
                     stepDone = true

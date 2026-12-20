@@ -26,9 +26,10 @@ A retro black-and-white macOS menu bar game by **vividii kim**. Click the icon t
 **Maintainer — make the prebuilt zip:** double-click `package.command` on a Mac. It builds a universal binary (Apple Silicon + Intel) when possible, assembles and ad-hoc signs `Menu Bar Dice.app`, and creates `MenuBarDice_v1.0_macOS.zip` (app + `INSTALL.txt`) to upload to the GitHub release. Ad-hoc signing is not notarization, so the first-launch warning above still applies.
 
 ## Settings
-Mode (all modes listed as white-bordered square toggle boxes, no checkboxes — tap a box to select; selection only thickens the selected box's white border (no color inversion, no shading); Number is the last, double-height two-line box (name on top, Min/Max below, fields typeable), and changing mode mid-roll cancels the current roll and shows the new mode immediately), number range for Number, auto-roll while idle (1–60 min via slider plus up/down stepper beside the number, skipped while locked/menu open). The result reaction is always on (short, sharp grow-shrink pulses only, 0.12 s per pulse with a 0.45 s rest gap between consecutive pulses: none 1×, light 2×, strong 3×; no shaking) and there is no sound — neither has a Settings toggle. Debug builds add a Tuning section with live sliders. The settle/pulse feel is baked in (settle wait 0.5 s, pulse curve 2.30, pulse duration 0.12 s, pulse gap 0.45 s) and the tuning sliders are hidden: 30 rapid clicks on "Follows system (template icon)" at the bottom of Settings reveal the "Temporary Tuning" section as an easter egg. Closing Settings hides the tuning section again, and the section has "Reset to Default" (settle 0.5 s, curve 2.30, duration 0.12 s, gap 0.45 s) and "Hide Tuning" buttons.
-
-Menu-bar images are cached per discrete state (symbol/inversion/shake) and only redrawn when the picture actually changes; continuous effects (pulse, arrow flip, blink) still draw every frame, so nothing looks different — it just uses less CPU/battery. The final symbol rests on screen for the baked-in 0.5 s settle wait before the reaction pulse, the near-miss suspense step is kept, the pulse eases in/out instead of jump-cutting, and the settled reaction is sampled at 120 Hz so its start is not eaten by a late frame.
+- Choose a mode.
+- For Number, set the Min and Max values.
+- Turn Auto Roll on or off, and choose how often it rolls while idle.
+- The icon color follows the system appearance.
 
 Support: https://buymeacoffee.com/vividiikim
 Homepage: https://muse.ai/s/menu-bar-dice-homepage-xkxl75xzb6a0ru/IWsRB3wJfkdWXF5NwM3vKJR2_5CSVC6t_af0dlikl4A

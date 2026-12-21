@@ -37,11 +37,14 @@ final class AppModel: ObservableObject {
 
     /// Baked-in Temporary Tuning defaults (the dialed-in
     /// feel). "Reset to Default" in the easter-egg section
-    /// returns all four sliders to exactly these values.
+    /// returns all six sliders to exactly these values.
     static let tuningDefaultSettleWait = 0.5
     static let tuningDefaultPulseCurve = 2.30
     static let tuningDefaultPulseDuration = 0.12
     static let tuningDefaultPulseGap = 0.45
+    static let tuningDefaultFlashOn = 0.070
+    static let tuningDefaultFlashOff = 0.050
+    static let tuningDefaultFlashRelease = 0.10
 
     /// Hide the easter-egg tuning section and forget any
     /// partial 30-click count. Called when Settings closes,
@@ -53,7 +56,7 @@ final class AppModel: ObservableObject {
         if showTemporaryTuning { showTemporaryTuning = false }
     }
 
-    /// Return the four Temporary Tuning values to the
+    /// Return the six Temporary Tuning values to the
     /// baked-in defaults. Mutating tuning triggers save(),
     /// so the defaults persist across relaunch.
     func resetTemporaryTuningToDefault() {
@@ -61,6 +64,9 @@ final class AppModel: ObservableObject {
         tuning.reactionCurveExponent = Self.tuningDefaultPulseCurve
         tuning.reactionDuration = Self.tuningDefaultPulseDuration
         tuning.reactionPulseGap = Self.tuningDefaultPulseGap
+        tuning.invertOnTime = Self.tuningDefaultFlashOn
+        tuning.invertOffTime = Self.tuningDefaultFlashOff
+        tuning.flashReleaseHold = Self.tuningDefaultFlashRelease
     }
 
     var onModeChange: (() -> Void)?
@@ -176,6 +182,29 @@ final class AppModel: ObservableObject {
         if let v = defaults.object(forKey: "tempReactionPulseGap") as? Double {
             tuning.reactionPulseGap = min(0.6, max(0, v))
         }
+        if defaults.integer(forKey: "tempTuningBakedVersion") < 2 {
+            // Flash defaults dialed in 2026-12-21: on 0.070,
+            // off 0.050. Force once over slider test values.
+            tuning.invertOnTime = Self.tuningDefaultFlashOn
+            tuning.invertOffTime = Self.tuningDefaultFlashOff
+            defaults.set(Self.tuningDefaultFlashOn, forKey: "tempInvertOnTime")
+            defaults.set(Self.tuningDefaultFlashOff, forKey: "tempInvertOffTime")
+            defaults.set(2, forKey: "tempTuningBakedVersion")
+        }
+        if let v = defaults.object(forKey: "tempInvertOnTime") as? Double {
+            tuning.invertOnTime = min(0.3, max(0.03, v))
+        }
+        if let v = defaults.object(forKey: "tempInvertOffTime") as? Double {
+            tuning.invertOffTime = min(0.3, max(0.03, v))
+        }
+        if defaults.integer(forKey: "tempTuningBakedVersion") < 3 {
+            tuning.flashReleaseHold = Self.tuningDefaultFlashRelease
+            defaults.set(Self.tuningDefaultFlashRelease, forKey: "tempFlashReleaseHold")
+            defaults.set(3, forKey: "tempTuningBakedVersion")
+        }
+        if let v = defaults.object(forKey: "tempFlashReleaseHold") as? Double {
+            tuning.flashReleaseHold = min(0.8, max(0.1, v))
+        }
         loading = false
     }
 
@@ -190,6 +219,9 @@ final class AppModel: ObservableObject {
         defaults.set(tuning.reactionCurveExponent, forKey: "tempReactionCurveExponent")
         defaults.set(tuning.reactionDuration, forKey: "tempReactionDuration")
         defaults.set(tuning.reactionPulseGap, forKey: "tempReactionPulseGap")
+        defaults.set(tuning.invertOnTime, forKey: "tempInvertOnTime")
+        defaults.set(tuning.invertOffTime, forKey: "tempInvertOffTime")
+        defaults.set(tuning.flashReleaseHold, forKey: "tempFlashReleaseHold")
     }
 }
 
@@ -473,6 +505,12 @@ struct SettingsView: View {
                                0.05...0.3, step: 0.01, unit: "s")
                     tempSlider("Pulse gap", $model.tuning.reactionPulseGap,
                                0...0.6, step: 0.01, unit: "s")
+                    tempSlider("Flash on", $model.tuning.invertOnTime,
+                               0.03...0.3, step: 0.005, unit: "s", decimals: 3)
+                    tempSlider("Flash off", $model.tuning.invertOffTime,
+                               0.03...0.3, step: 0.005, unit: "s", decimals: 3)
+                    tempSlider("Flash release", $model.tuning.flashReleaseHold,
+                               0.1...0.8, step: 0.01, unit: "s")
                     Text("Lower curve = sharper, higher = softer.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -513,9 +551,9 @@ struct SettingsView: View {
         .onChange(of: model.showTemporaryTuning) { shown in
             // AppController owns the window and resizes its
             // own reference; no title search from the view.
-            model.onRequestSettingsResize?(shown ? 760 : 530)
+            model.onRequestSettingsResize?(shown ? 900 : 530)
         }
-        .frame(width: 420, height: model.showTemporaryTuning ? 760 : 530)
+        .frame(width: 420, height: model.showTemporaryTuning ? 900 : 530)
         .onChange(of: model.mode) { newMode in
             // Leaving Number for any other mode must drop the
             // Min/Max keyboard focus, or the text cursor keeps
@@ -533,11 +571,11 @@ struct SettingsView: View {
     /// the exact dialed-in number can be read off.
     private func tempSlider(_ label: String, _ value: Binding<Double>,
                             _ range: ClosedRange<Double>, step: Double,
-                            unit: String) -> some View {
+                            unit: String, decimals: Int = 2) -> some View {
         HStack {
             Text(label).frame(width: 110, alignment: .leading)
             Slider(value: value, in: range, step: step)
-            Text(String(format: "%.2f%@", value.wrappedValue, unit))
+            Text(String(format: "%.*f%@", decimals, value.wrappedValue, unit))
                 .monospacedDigit()
                 .frame(width: 58, alignment: .trailing)
         }

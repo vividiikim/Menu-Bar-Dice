@@ -858,7 +858,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         var inversionActive = false
         let stage = clickEngine?.stage ?? 1
         let secondsSinceClick = now - lastClickTime
-        let effectHold = StageEffect.clickHold(lastInterval: lastClickInterval)
+        // Flash release slider: visual only. Inversion and
+        // shake are one set: both turn off together this long
+        // after clicks stop. Game logic (penalty, decel,
+        // result) never reads this value.
+        let effectHold = StageEffect.clickHold(lastInterval: lastClickInterval, baseHold: tuning.flashReleaseHold)
+        let shakeHold = effectHold
         if StageEffect.inversionActive(stage: stage,
                                        rolling: state == .rolling,
                                        secondsSinceClick: secondsSinceClick,
@@ -902,14 +907,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWi
         let currentLevel = StageEffect.shakeLevel(
             stage: stage, count: clickEngine?.count ?? 0,
             tuning: tuning, rolling: state == .rolling,
-            secondsSinceClick: secondsSinceClick, hold: effectHold)
+            secondsSinceClick: secondsSinceClick, hold: shakeHold)
         if currentLevel > latchedShakeLevel {
             latchedShakeLevel = currentLevel
         }
         if latchedShakeLevel != .none,
            StageEffect.effectsLive(rolling: state == .rolling,
                                    secondsSinceClick: secondsSinceClick,
-                                   hold: effectHold) {
+                                   hold: shakeHold) {
             let offset = StageEffect.shakeOffset(at: now,
                                                  level: latchedShakeLevel)
             renderState.shakeOffsetX = offset.x

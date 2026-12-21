@@ -92,9 +92,13 @@ struct Tuning: Codable, Equatable {
     var blinkCycleTime: Double = 0.05
     var blinkMinAlpha: Double = 0.3
     var invertCount: Int = 2
-    var invertOnTime: Double = 0.085
-    var invertOffTime: Double = 0.085
+    var invertOnTime: Double = 0.070
+    var invertOffTime: Double = 0.050
     var invertBoxPaddingDots: Int = 1
+    /// Seconds after the last click before stage-3 inversion
+    /// (and shake) release. Easter-egg slider, own defaults
+    /// key, excluded from CodingKeys like the pulse values.
+    var flashReleaseHold: Double = 0.10
     // Rendering
     var baseScale: Int = 2
     var reactionScale: Int = 3
@@ -213,6 +217,7 @@ extension Tuning {
         reactionDuration = 0.12
         reactionPulseGap = 0.45
         reactionCurveExponent = 2.30
+        flashReleaseHold = 0.10
         blinkCount = try c.decode(Int.self, forKey: .blinkCount)
         blinkCycleTime = try c.decode(Double.self, forKey: .blinkCycleTime)
         blinkMinAlpha = try c.decode(Double.self, forKey: .blinkMinAlpha)

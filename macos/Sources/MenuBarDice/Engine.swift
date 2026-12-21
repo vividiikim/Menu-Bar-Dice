@@ -375,12 +375,21 @@ enum StageInvertEffect {
     static func isInverted(elapsed: Double, continuous: Bool,
                            tuning: Tuning, reduceMotion: Bool) -> Bool? {
         guard elapsed >= 0 else { return nil }
-        // Reduce Motion: stage 2 shows one static inversion; stage 3 stays
-        // statically inverted instead of flashing (it must not vanish).
-        if reduceMotion { return continuous ? true : (elapsed < 0.15 ? true : nil) }
+        // Reduce Motion does NOT suppress the flash: it is the
+        // explicit, user-requested game effect (same rule as
+        // the shake), and the easter-egg Flash on/off sliders
+        // must visibly change it. Suppressing it made stage 2
+        // a single static inversion and the sliders dead.
+        _ = reduceMotion
+        // Stage 3 (continuous): hold the inverted state
+        // statically while clicking continues instead of
+        // flashing (dialed in 2026-12-21). It releases as
+        // soon as clicking stops (click-hold cutoff in
+        // AppMain). Stage 2 still flashes invertCount times.
+        if continuous { return true }
         let cycle = tuning.invertOnTime + tuning.invertOffTime
         guard cycle > 0 else { return nil }
-        if !continuous, elapsed >= cycle * Double(tuning.invertCount) { return nil }
+        if elapsed >= cycle * Double(tuning.invertCount) { return nil }
         let phase = elapsed.truncatingRemainder(dividingBy: cycle)
         return phase < tuning.invertOnTime
     }
@@ -439,9 +448,11 @@ enum StageEffect {
 
     /// How long the effects stay on after the last click, adapted
     /// to the current click pace.
-    static func clickHold(lastInterval: Double?) -> Double {
-        guard let lastInterval, lastInterval > 0 else { return clickHoldTime }
-        return min(maxClickHoldTime, max(clickHoldTime, lastInterval * 1.8))
+    static func clickHold(lastInterval: Double?,
+                          baseHold: Double = clickHoldTime) -> Double {
+        let base = min(0.8, max(0.1, baseHold))
+        guard let lastInterval, lastInterval > 0 else { return base }
+        return min(base + 0.15, max(base, lastInterval * 1.8))
     }
 
     /// Effects live only while rolling and clicks keep coming.

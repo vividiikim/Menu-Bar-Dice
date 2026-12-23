@@ -11,7 +11,16 @@ struct DecelPlan: Equatable {
     var exponent: Double      // p
     var nearMiss: NearMiss
     var withinTimeRatio: Bool
+    /// A general in-range exponent candidate existed. False
+    /// for the low-speed exception below even when that
+    /// exception lands exactly: the two are different facts.
     var candidateExists: Bool
+    /// Actual duration / targetTime, always computed (the
+    /// low-speed exception used to report a fixed in-range
+    /// verdict without ever computing it).
+    var timeRatio: Double = 1
+    /// The low-speed exception produced this plan.
+    var usedLowSpeedFallback: Bool = false
 }
 
 enum DecelPlanner {
@@ -48,10 +57,16 @@ enum DecelPlanner {
         if v0 < tuning.vMin {
             var d = r
             while d < dMin { d += Double(cells) }
+            let duration = max(0.1, (d + delta) * tuning.lastCellDelay)
+            let ratio = duration / targetTime
             return DecelPlan(distance: d, curveDistance: d + delta,
-                             duration: max(0.1, (d + delta) * tuning.lastCellDelay),
+                             duration: duration,
                              exponent: 0, nearMiss: nearMiss,
-                             withinTimeRatio: true, candidateExists: true)
+                             withinTimeRatio: ratio >= tuning.tRatioMin
+                                 && ratio <= tuning.tRatioMax,
+                             candidateExists: false,
+                             timeRatio: ratio,
+                             usedLowSpeedFallback: true)
         }
         struct Candidate { var d: Double; var p: Double }
         var candidates: [Candidate] = []
@@ -71,7 +86,8 @@ enum DecelPlanner {
         if let best = inRange.min(by: { abs($0.p - tuning.pNominal) < abs($1.p - tuning.pNominal) }) {
             return DecelPlan(distance: best.d, curveDistance: best.d + delta,
                              duration: targetTime, exponent: best.p, nearMiss: nearMiss,
-                             withinTimeRatio: true, candidateExists: true)
+                             withinTimeRatio: true, candidateExists: true,
+                             timeRatio: 1)
         }
         // No in-range candidate: nearest p, clamp, recompute T'. Target accuracy wins.
         let nearest = candidates.min { a, b in
@@ -91,7 +107,7 @@ enum DecelPlanner {
         return DecelPlan(distance: nearest.d, curveDistance: curve, duration: t2,
                          exponent: p, nearMiss: nearMiss,
                          withinTimeRatio: ratio >= tuning.tRatioMin && ratio <= tuning.tRatioMax,
-                         candidateExists: false)
+                         candidateExists: false, timeRatio: ratio)
     }
 
     /// Exact logical position where the track must land. By construction

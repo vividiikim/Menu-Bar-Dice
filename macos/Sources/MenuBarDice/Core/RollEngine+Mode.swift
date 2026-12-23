@@ -16,6 +16,7 @@ extension RollEngine {
         guard activeMode != newMode else { return false }
         activeMode = newMode
         state = .idle
+        rollTuning = nil
         result = nil
         clickEngine = nil
         tracks = []

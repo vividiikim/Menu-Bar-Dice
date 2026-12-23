@@ -99,9 +99,13 @@ final class CoreDepthTests: XCTestCase {
         XCTAssertEqual(inv(0), true)
         XCTAssertEqual(inv(0.069), true)
         XCTAssertEqual(inv(0.070), false)
-        XCTAssertEqual(inv(0.120), true)   // second flash
+        XCTAssertEqual(inv(0.119), false)  // just before 2nd flash
+        XCTAssertEqual(inv(0.120), true)   // second flash (exact boundary)
+        XCTAssertEqual(inv(0.121), true)   // just after
         XCTAssertEqual(inv(0.190), false)
+        XCTAssertEqual(inv(0.239), false)  // just before finish
         XCTAssertNil(inv(0.240))           // (0.070+0.050)*2 finished
+        XCTAssertNil(inv(0.241))           // just after finish
         XCTAssertEqual(inv(5, continuous: true), true)  // stage 3 holds
         XCTAssertEqual(inv(0, rm: true), true)          // Reduce Motion keeps flash
         XCTAssertNil(inv(-1))

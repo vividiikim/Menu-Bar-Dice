@@ -23,8 +23,16 @@ enum StageInvertEffect {
         if continuous { return true }
         let cycle = tuning.invertOnTime + tuning.invertOffTime
         guard cycle > 0 else { return nil }
-        if elapsed >= cycle * Double(tuning.invertCount) { return nil }
-        let phase = elapsed.truncatingRemainder(dividingBy: cycle)
+        // Boundary snap: 0.070 + 0.050 is 0.12000000000000001
+        // in Double, so an elapsed of exactly 0.12 (second
+        // flash start) or 0.24 (effect end) would fall a hair
+        // short of the boundary and read as the previous
+        // phase. Snap within 1 ns of a boundary onto it.
+        let eps = 1e-9
+        if elapsed >= cycle * Double(tuning.invertCount) - eps { return nil }
+        var phase = elapsed.truncatingRemainder(dividingBy: cycle)
+        if phase >= cycle - eps { phase = 0 }
+        if abs(phase - tuning.invertOnTime) < eps { phase = tuning.invertOnTime }
         return phase < tuning.invertOnTime
     }
 }

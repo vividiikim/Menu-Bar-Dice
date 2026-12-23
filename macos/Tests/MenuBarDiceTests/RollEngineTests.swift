@@ -66,8 +66,14 @@ final class RollEngineTests: XCTestCase {
         XCTAssertEqual(engine.reactionDuration, 0.12, accuracy: 1e-9)
 
         // Reaction ends -> idle, result stays fixed on screen.
-        let after = (run.settledAt ?? 0) + engine.reactionDuration + 0.01
-        let outcome = engine.tick(now: after)
+        // Tick through it at 60 Hz: one long jump is paused
+        // time now, not skipped animation.
+        var after = run.settledAt ?? 0
+        var outcome = engine.tick(now: after + 1.0 / 60.0)
+        while engine.state == .settled, after < (run.settledAt ?? 0) + 2 {
+            after += 1.0 / 60.0
+            outcome = engine.tick(now: after)
+        }
         XCTAssertEqual(outcome.events, [.becameIdle])
         XCTAssertEqual(engine.state, .idle)
         XCTAssertEqual(engine.displaySymbols, ["Y"])
@@ -309,9 +315,12 @@ final class RollEngineTests: XCTestCase {
         var engine = makeEngine(mode: .digits)
         _ = engine.click(now: 0, auto: false, requestedMode: .digits,
                          digitRange: 0...99, resultOverride: .digits(42))
-        _ = runToSettled(&engine, from: 0)
-        let idleAt = engine.settledAt + engine.reactionDuration + 0.01
-        _ = engine.tick(now: idleAt)
+        let run = runToSettled(&engine, from: 0)
+        var idleAt = run.settledAt ?? 0
+        while engine.state == .settled, idleAt < (run.settledAt ?? 0) + 2 {
+            idleAt += 1.0 / 60.0
+            _ = engine.tick(now: idleAt)
+        }
         XCTAssertEqual(engine.state, .idle)
         XCTAssertFalse(engine.fixDigitRangeIfNeeded(digitRange: 0...99))
         XCTAssertEqual(engine.displaySymbols, ["4", "2"]) // in range: fixed

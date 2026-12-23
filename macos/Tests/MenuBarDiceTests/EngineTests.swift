@@ -138,9 +138,15 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(StageInvertEffect.isInverted(elapsed: 0.069, continuous: false, tuning: tuning, reduceMotion: false), true)
         XCTAssertEqual(StageInvertEffect.isInverted(elapsed: 0.07, continuous: false, tuning: tuning, reduceMotion: false), false)
         XCTAssertEqual(StageInvertEffect.isInverted(elapsed: 0.119, continuous: false, tuning: tuning, reduceMotion: false), false)
+        // Exact boundaries (0.070+0.050 is not exactly 0.120
+        // in Double) plus just before / just after each one.
+        XCTAssertEqual(StageInvertEffect.isInverted(elapsed: 0.12 - 0.001, continuous: false, tuning: tuning, reduceMotion: false), false)
         XCTAssertEqual(StageInvertEffect.isInverted(elapsed: 0.12, continuous: false, tuning: tuning, reduceMotion: false), true)
+        XCTAssertEqual(StageInvertEffect.isInverted(elapsed: 0.12 + 0.001, continuous: false, tuning: tuning, reduceMotion: false), true)
         XCTAssertEqual(StageInvertEffect.isInverted(elapsed: 0.20, continuous: false, tuning: tuning, reduceMotion: false), false)
+        XCTAssertEqual(StageInvertEffect.isInverted(elapsed: 0.24 - 0.001, continuous: false, tuning: tuning, reduceMotion: false), false)
         XCTAssertNil(StageInvertEffect.isInverted(elapsed: 0.24, continuous: false, tuning: tuning, reduceMotion: false))
+        XCTAssertNil(StageInvertEffect.isInverted(elapsed: 0.24 + 0.001, continuous: false, tuning: tuning, reduceMotion: false))
         XCTAssertNil(StageInvertEffect.isInverted(elapsed: 0.5, continuous: false, tuning: tuning, reduceMotion: false))
         // Stage 3: inversion is HELD statically while clicking
         // continues (dialed in 2026-12-21); it never flashes and

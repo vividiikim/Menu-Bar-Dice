@@ -94,11 +94,19 @@ struct RollEffectFrame {
 }
 
 struct RollEngine {
-    /// Current tuning. The App layer refreshes this from the
-    /// model before every interaction, exactly as the old
-    /// computed `tuning` property read the model live. The
-    /// click engine keeps its own start-of-roll snapshot.
-    var tuning: Tuning
+    /// Latest tuning from the App layer, refreshed before
+    /// every interaction. A roll never reads this directly:
+    /// startRoll copies it into `rollTuning` and the whole
+    /// roll (click chain, speed cap, deceleration, effects,
+    /// settled reaction) runs on that one snapshot, so
+    /// changing a slider mid-roll cannot mix two tunings in
+    /// one roll. The new values apply from the next roll.
+    var pendingTuning: Tuning
+    var rollTuning: Tuning? = nil
+    var tuning: Tuning {
+        get { rollTuning ?? pendingTuning }
+        set { pendingTuning = newValue }
+    }
     var randomness: RollRandomness
     var activeMode: GameMode
     var mode: GameMode { activeMode }
@@ -111,7 +119,22 @@ struct RollEngine {
     var rollStartTime: Double = 0
     var lastClickTime: Double = 0
     var lastClickInterval: Double? = nil // for the adaptive effect hold
+    /// Wall time of the last tick (the App timer's clock).
     var lastTick: Double
+    /// Accumulated paused seconds: wall time that must not
+    /// advance the animation. When a frame stalls longer
+    /// than dtCap (UI freeze, sleep), the excess is added
+    /// here instead of being integrated, so deceleration
+    /// and the reaction resume where they left off rather
+    /// than skipping to the result. Every internal time
+    /// (roll start, clicks, plan starts, settled) is on
+    /// this one animation clock: wall - pausedDuration.
+    var pausedDuration: Double = 0
+    /// Whether the timer has ticked since this roll started.
+    /// The click-after-freeze pause only applies then: with
+    /// no ticks at all there is no frame clock to freeze.
+    var hasTickedSinceRollStart = false
+    func animationTime(wallNow: Double) -> Double { wallNow - pausedDuration }
     /// Rolling speed only: set at roll start, smoothed in
     /// updateSpeed, read by advanceRolling and captured into
     /// decelEntrySpeed when deceleration begins. Deceleration
@@ -149,13 +172,17 @@ struct RollEngine {
 
     init(tuning: Tuning = Tuning(), mode: GameMode = .dice,
          randomness: RollRandomness = .system, now: Double = 0) {
-        self.tuning = tuning
+        pendingTuning = tuning
         self.randomness = randomness
         activeMode = mode
         lastTick = now
     }
 
-    /// Wake / unlock / menu close: the next tick's dt must not
-    /// integrate the time the app was not ticking.
-    mutating func resetTickClock(now: Double) { lastTick = now }
+    /// Wake / unlock / menu close: the time the app was not
+    /// ticking is paused time, so the animation clock (and
+    /// the next tick's dt) does not integrate it.
+    mutating func resetTickClock(now: Double) {
+        if state != .idle { pausedDuration += max(0, now - lastTick) }
+        lastTick = now
+    }
 }

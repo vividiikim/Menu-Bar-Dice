@@ -55,20 +55,28 @@ struct ClickEngine {
 
     mutating func click(at now: Double) -> ClickEvent {
         var event = ClickEvent()
-        let dt = now - lastClickTime
+        // Integer-nanosecond comparison: 1.3 - 1.0 is
+        // 0.30000000000000004 in Double, so a click exactly
+        // 300 ms after the previous one would miss the fast
+        // window (and could even take a penalty). Rounding
+        // the interval and both thresholds to whole
+        // nanoseconds makes the 300/700 ms boundaries exact.
+        let dtNs = Int64(((now - lastClickTime) * 1_000_000_000).rounded())
+        let tFastNs = Int64((tuning.tFast * 1_000_000_000).rounded())
+        let tBreakNs = Int64((tuning.tBreak * 1_000_000_000).rounded())
         lastClickTime = now
         if stage == 3 { return event } // clicks only extend decel entry (handled by caller)
 
         if !chainActive {
-            if dt <= tuning.tFast {
+            if dtNs <= tFastNs {
                 count += 1
                 chainActive = true
             } else {
                 chainActive = false // this click is the new chain start point
             }
-        } else if dt <= tuning.tFast {
+        } else if dtNs <= tFastNs {
             count += 1
-        } else if dt <= tuning.tBreak {
+        } else if dtNs <= tBreakNs {
             count -= (stage == 1 ? tuning.penaltyStage1 : tuning.penaltyStage2)
             event.penaltyApplied = true
             if count <= tuning.decelFloorCount {
@@ -111,10 +119,22 @@ struct ClickEngine {
         }
     }
 
+    /// Hard speed ceiling (cells/sec): the absolute cap and
+    /// 80% of the measured frame rate, whichever is lower.
+    /// Applied directly to the actual speed every frame, not
+    /// only to the target, so a low-FPS environment can never
+    /// run faster than the display can show.
+    static func speedCap(tuning: Tuning, measuredFPS: Double) -> Double {
+        guard measuredFPS.isFinite, measuredFPS > 0 else {
+            return tuning.absoluteSpeedCap
+        }
+        return min(tuning.absoluteSpeedCap, measuredFPS * 0.8)
+    }
+
     /// Scale keeping stage ratios when the absolute cap bites (spec §5).
     static func capScale(tuning: Tuning, measuredFPS: Double, modeMultiplier: Double) -> Double {
         guard measuredFPS.isFinite, measuredFPS > 0 else { return 1 }
-        let cap = min(tuning.absoluteSpeedCap, measuredFPS * 0.8)
+        let cap = speedCap(tuning: tuning, measuredFPS: measuredFPS)
         let stage3Final = tuning.baseSpeed * tuning.stage3Multiplier
             * tuning.stageSpeedScale * modeMultiplier
         guard stage3Final > 0 else { return 1 }

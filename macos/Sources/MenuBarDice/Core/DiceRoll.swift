@@ -114,6 +114,31 @@ struct DiceRoll {
 
     var topFace: Int { orientation.top }
 
+    /// Orientation after actually traversing `steps` cells of
+    /// the resolved settling sequence (wrapping around it).
+    /// The deceleration plan usually travels several laps
+    /// past targetIndex, and a full lap of the 8-cell
+    /// side-face sequence is NOT orientation-neutral (the
+    /// wrap transition rolls a different way), so the stored
+    /// orientation must follow the real step count or the
+    /// next roll starts from a front face that was never on
+    /// screen. Each transition's move is recovered from the
+    /// face pair, which is unique for adjacent faces.
+    func orientation(afterSteps steps: Int) -> DiceOrientation {
+        guard let resolved, steps > 0, !resolved.faces.isEmpty else {
+            return orientation
+        }
+        var current = orientation
+        for step in 0..<steps {
+            let nextFace = resolved.faces[(step + 1) % resolved.faces.count]
+            for move in DiceMove.allCases where current.rolled(move).top == nextFace {
+                current = current.rolled(move)
+                break
+            }
+        }
+        return current
+    }
+
     /// One tumble step while rolling fast.
     mutating func roll(_ move: DiceMove) {
         orientation = orientation.rolled(move)

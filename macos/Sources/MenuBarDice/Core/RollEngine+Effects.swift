@@ -29,9 +29,9 @@ extension RollEngine {
 
     /// Reaction grow-shrink pulse amount at `now` (0 outside
     /// the settled reaction window).
-    func reactionPulseValue(now: Double) -> Double {
+    func reactionPulseValue(now wallNow: Double) -> Double {
         guard state == .settled else { return 0 }
-        let elapsed = now - settledAt
+        let elapsed = animationTime(wallNow: wallNow) - settledAt
         guard elapsed < reactionDuration else { return 0 }
         // sin^2 shape (ReactionPulse): zero slope at both
         // ends, so the pulse grows out of the settled tile
@@ -55,7 +55,8 @@ extension RollEngine {
     /// at the same moment, well before deceleration formally
     /// begins. Deriving them from stage/count guarantees they
     /// show even if a stage-up event was missed.
-    mutating func effectFrame(now: Double, reduceMotion: Bool) -> RollEffectFrame {
+    mutating func effectFrame(now wallNow: Double, reduceMotion: Bool) -> RollEffectFrame {
+        let now = animationTime(wallNow: wallNow)
         var frame = RollEffectFrame()
         var inversionActive = false
         let stage = clickEngine?.stage ?? 1

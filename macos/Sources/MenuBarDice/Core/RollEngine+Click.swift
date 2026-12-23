@@ -12,16 +12,31 @@ extension RollEngine {
     /// `resultOverride` exists for tests; the app passes nil
     /// and the result is drawn here, once, before any click
     /// can influence it.
-    mutating func click(now: Double, auto: Bool,
+    mutating func click(now wallNow: Double, auto: Bool,
                         requestedMode: GameMode,
                         digitRange: ClosedRange<Int>,
                         resultOverride: RollResult? = nil) -> [RollEngineEvent] {
+        // A click arriving right after a long frame freeze
+        // (before the timer tick that would pause it) gets
+        // the same pause treatment, so the frozen seconds do
+        // not count as click interval. The threshold sits
+        // above tBreak: with ticks running normally the gap
+        // since the last tick is one frame, however long the
+        // user waits between clicks.
+        if state != .idle, hasTickedSinceRollStart,
+           wallNow - lastTick > tuning.tBreak + tuning.dtCap {
+            pausedDuration += (wallNow - lastTick) - tuning.dtCap
+            lastTick = wallNow
+        }
+        let now = animationTime(wallNow: wallNow)
         switch state {
         case .idle, .settled:
             if activeMode != requestedMode { activeMode = requestedMode }
-            return startRoll(at: now, auto: auto, digitRange: digitRange,
+            return startRoll(at: now, wallNow: wallNow, auto: auto,
+                             digitRange: digitRange,
                              resultOverride: resultOverride)
         case .rolling:
+            let previousInterval = lastClickInterval
             lastClickInterval = now - lastClickTime
             lastClickTime = now
             guard var engine = clickEngine else { return [] }
@@ -41,7 +56,31 @@ extension RollEngine {
                 stageInvertStart = now
                 stageInvertContinuous = stageUp >= 3
                 blinkStart = nil
-            } else if event.penaltyApplied, stageInvertStart == nil { blinkStart = now }
+            } else if event.penaltyApplied {
+                // Judge by the clock, not by whether a render
+                // happened to clear the latch: a stage-2 flash
+                // that already finished (or a stage-3 hold that
+                // already released during the click gap) must
+                // not suppress the penalty blink.
+                if let start = stageInvertStart {
+                    let stillActive: Bool
+                    if stageInvertContinuous {
+                        let hold = StageEffect.clickHold(
+                            lastInterval: previousInterval,
+                            baseHold: tuning.flashReleaseHold)
+                        stillActive = (lastClickInterval ?? 0) <= hold
+                    } else {
+                        stillActive = StageInvertEffect.isInverted(
+                            elapsed: now - start, continuous: false,
+                            tuning: tuning, reduceMotion: false) != nil
+                    }
+                    if !stillActive {
+                        stageInvertStart = nil
+                        stageInvertContinuous = false
+                    }
+                }
+                if stageInvertStart == nil { blinkStart = now }
+            }
             if event.penaltyDecel { enterDeceleration(at: now, penalty: true) }
             return []
         case .decelerating:
@@ -49,19 +88,28 @@ extension RollEngine {
         }
     }
 
-    private mutating func startRoll(at now: Double, auto: Bool,
+    private mutating func startRoll(at now: Double, wallNow: Double, auto: Bool,
                                     digitRange: ClosedRange<Int>,
                                     resultOverride: RollResult?) -> [RollEngineEvent] {
         guard Entitlements.isAvailable(mode) else { return [.rollUnavailable] }
+        // One tuning snapshot for the whole roll; slider
+        // changes from here on apply to the next roll.
+        rollTuning = pendingTuning
         isAutoRoll = auto
-        result = resultOverride ?? RollResult.draw(mode: mode, digitRange: digitRange) // predetermined; clicks never change it
+        result = resultOverride ?? RollResult.draw(mode: mode, digitRange: digitRange,
+                                                   randomness: randomness) // predetermined; clicks never change it
         state = .rolling
         rollStartTime = now
         lastClickTime = now
         lastClickInterval = nil
-        lastTick = now
+        lastTick = wallNow
+        hasTickedSinceRollStart = false
         clickEngine = ClickEngine(tuning: tuning, startTime: now)
-        currentSpeed = tuning.baseSpeed * tuning.modeMultiplier(mode)
+        // The FPS/absolute ceiling applies to the actual
+        // speed from the first frame, not only to the target.
+        currentSpeed = min(tuning.baseSpeed * tuning.modeMultiplier(mode),
+                           ClickEngine.speedCap(tuning: tuning,
+                                                measuredFPS: measuredFPS))
         blinkStart = nil; stageInvertStart = nil; stageInvertContinuous = false; latchedShakeLevel = .none
         decelBeginAt = nil
         reaction = .none

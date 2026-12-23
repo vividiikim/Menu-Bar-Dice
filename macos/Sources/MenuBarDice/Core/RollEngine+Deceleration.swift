@@ -53,6 +53,15 @@ extension RollEngine {
                 planTrack(i, at: now, stageFactor: factor)
             }
         }
+        if mode == .dice, let roll = diceRoll, let plan = tracks.first?.plan {
+            // Follow the orientation through the laps the
+            // plan actually travels, not only to targetIndex:
+            // a full lap of the side-face sequence changes the
+            // front face, and the next roll must start from
+            // the orientation that was really on screen.
+            diceOrientation = roll.orientation(
+                afterSteps: Int(plan.distance.rounded()))
+        }
     }
 
     private mutating func planTrack(_ i: Int, at now: Double, stageFactor: Double) {
@@ -154,6 +163,8 @@ extension RollEngine {
                     // tail speed): snap to the final symbol and
                     // serve half the beat instead of stalling.
                     tracks[i].displayCell = finalCell
+                    while lastDisplayAdvance.count <= i { lastDisplayAdvance.append(0) }
+                    lastDisplayAdvance[i] = now
                     if tracks[i].finalShownAt == nil {
                         tracks[i].finalShownAt = now - tuning.finalSymbolHold / 2
                     }
@@ -173,12 +184,19 @@ extension RollEngine {
         guard desired != tracks[i].displayCell else { return }
         if desired < tracks[i].displayCell {
             // Only near-miss overshoot return may move display backward.
-            if state == .decelerating { tracks[i].displayCell = desired }
+            if state == .decelerating {
+                tracks[i].displayCell = desired
+                lastDisplayAdvance[i] = now
+            }
             return
         }
         let gap = desired - tracks[i].displayCell
         if gap > tuning.displayCarryCap && !finalSegment {
             tracks[i].displayCell = desired
+            // Record the jump: without it the next final-
+            // segment advance could replace this cell sooner
+            // than minCellDisplayTime after it appeared.
+            lastDisplayAdvance[i] = now
             return
         }
         if finalSegment, now - lastDisplayAdvance[i] < tuning.minCellDisplayTime { return }

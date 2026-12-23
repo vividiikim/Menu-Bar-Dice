@@ -20,8 +20,12 @@ enum ClickClassification {
     static func kind(interval: Double, chainActive: Bool,
                      stage: Int, tuning: Tuning) -> ClickKind {
         if stage >= 3 { return .stage3 }
-        if interval <= tuning.tFast { return .fast }
-        if chainActive && interval <= tuning.tBreak { return .stumble }
+        // Same integer-nanosecond boundaries as ClickEngine,
+        // so exactly 300/700 ms classify identically here.
+        let intervalNs = Int64((interval * 1_000_000_000).rounded())
+        if intervalNs <= Int64((tuning.tFast * 1_000_000_000).rounded()) { return .fast }
+        if chainActive
+            && intervalNs <= Int64((tuning.tBreak * 1_000_000_000).rounded()) { return .stumble }
         return .broken
     }
 
